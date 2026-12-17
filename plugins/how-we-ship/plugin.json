@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "how-we-ship",
+  "version": "0.1.0",
+  "description": "Review a small Codex patch against a repo-owned recipe and leave evidence for a human decision.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "How We Ship",
+        "shortDescription": "Take one patch from spec to evidence.",
+        "developerName": "CodeByBen",
+        "category": "Developer Tools"
+      }
+    }
+  }
+}

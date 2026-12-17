@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "receipt-tax-label",
+  "spec": "Expose clear labels for subtotal, tax and total in a toy receipt.",
+  "stages": ["spec", "handoff", "verify", "review"],
+  "allowed_paths": ["receipt.json"],
+  "max_attempts": 2,
+  "cases": [
+    {"id": "subtotal-label", "check": "json_field_equals", "path": "receipt.json", "field": "subtotal", "expected": "Subtotal"},
+    {"id": "tax-label", "check": "json_field_equals", "path": "receipt.json", "field": "tax", "expected": "Tax"},
+    {"id": "total-label", "check": "json_field_equals", "path": "receipt.json", "field": "total", "expected": "Total"}
+  ]
+}

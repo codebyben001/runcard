@@ -1,0 +1,10 @@
+{
+  "name": "codebyben",
+  "interface": {"displayName": "CodeByBen"},
+  "plugins": [{
+    "name": "how-we-ship",
+    "source": {"source": "local", "path": "./plugins/how-we-ship"},
+    "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+    "category": "Developer Tools"
+  }]
+}

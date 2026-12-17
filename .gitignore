@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+.how-we-ship/
+.DS_Store
