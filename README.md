@@ -1,41 +1,55 @@
 # runcard
 
-Put the spec, editable files, checks and retry budget in one versioned card in your repo. Run the card to get evidence for the next decision: **review**, **rework** or **stop**.
+Put your Codex workflow in a versioned repo card: the spec, editable files, stages, checks and retry budget. Preview the plan locally. Hand a stage to Codex or a separate review thread with its scope and evidence requirements intact.
 
 ```text
-Spec → scoped handoff → check → human review
-                             ↘ bounded rework or stop
+Repo card → offline plan → manual stage handoff → local check → human review
+                                                       ↘ rework or stop
 ```
 
-**Example:** The task is to label a receipt's tax line. The agent reports success, but the result says “Fee.” runcard names the exact failing case. After the configured retry budget, it reports **stopped**, not another round of “almost done.”
+**Example:** The task is to label a receipt's tax line. The agent reports success, but the result says “Fee.” runcard names the failing case. At the final allowed attempt, it returns **stopped** instead of asking the agent to keep trying.
 
 ## Try it without Codex
 
-Requires Python 3.9+. Clone the repository once; the example itself needs no dependencies, network or credentials.
+Requires Python 3.9+. After cloning, the example needs no dependencies, network, model or credentials.
 
 ```sh
 git clone https://github.com/codebyben001/runcard.git
 cd runcard
+python3 runcard.py plan --card cards/codex.json
+python3 runcard.py handoff --card cards/codex.json --stage review
+python3 runcard.py verify --card cards/codex.json --stage check --root examples/receipt
 ```
 
-```sh
-python3 runcard.py --recipe examples/receipt/recipe.json --root examples/receipt
-```
+The plan lists the four stages and their harness choices. The handoff describes what a reviewer should receive, not what has already run. The verifier returns `pass → human_review` and hashes the card and checked file.
 
-Expect `status: pass` in the JSON, three passing case IDs and `decision.next: human_review`. The output includes hashes of the recipe and checked file, so you can identify the inputs behind the report. It never grants merge permission.
-
-Now compare the candidate that changed `Tax` to `Fee`, without touching the passing fixture:
+Now run the check against the parked regression without editing the passing fixture:
 
 ```sh
 tmp=$(mktemp -d)
 cp examples/receipt/rejected.json "$tmp/receipt.json"
-python3 runcard.py --recipe examples/receipt/recipe.json --root "$tmp" --attempt 1
-python3 runcard.py --recipe examples/receipt/recipe.json --root "$tmp" --attempt 2
+python3 runcard.py verify --card cards/codex.json --stage check --root "$tmp" --attempt 1
+python3 runcard.py verify --card cards/codex.json --stage check --root "$tmp" --attempt 2
 rm "$tmp/receipt.json"
 rmdir "$tmp"
 ```
 
-The regression exits **1** on the first attempt (`fail`, case `tax-label`) and **2** on the final attempt (`stopped`). These are two explicit invocations, not a background retry system. Do not copy the commands into a script that exits on the first nonzero status without accounting for these expected results.
+Both reports name `tax-label`. The first exits **1** (`fail → rework`); the final attempt exits **2** (`stopped → stop`). Run these interactively or handle their expected nonzero status in scripts.
+
+## Start a card in your repo
+
+Choose a bounded, repeatable job. From the target repo root, substitute the full path to your runcard checkout:
+
+```sh
+python3 /path/to/runcard/runcard.py init
+```
+
+This writes only `runcard.json`, and refuses to replace it. The starter uses the receipt example: replace its spec, path and expected outcome with yours. Then run `validate` and `plan` from the target root with the same runner. Keep the card in Git so you can review changes to scope and acceptance separately from the candidate. Start Codex-only. Add another review thread only if the handoff and evidence already work.
+
+- **[Concepts](docs/concepts.md):** what the stage, harness, evidence, gate and budget each control.
+- **[Card reference](docs/workflow.md):** fields, defaults, checks, and copyable custom harness example.
+- **[Manual T3 Code review](docs/workflow.md#manual-t3-code-review):** export a handoff, pick the computer and provider yourself, and preserve the same review requirements.
+- **[Legacy fixture recipe](docs/recipe.md):** existing v1 `--recipe` runs still work.
 
 ## Install the Codex plugin
 
@@ -47,29 +61,11 @@ codex plugin add runcard@codebyben
 codex
 ```
 
-In Codex, invoke the `runcard:review-a-patch` skill explicitly (type `$runcard:review-a-patch` and select it if prompted) and ask:
+Invoke `$runcard:review-a-patch` and give it the card and runner. Try: “Read `cards/codex.json`, plan the workflow and check the receipt fixture without editing it. Show the evidence and next decision.” The plugin packages the workflow skill; the Python runner stays in your checkout. If the skill is missing, verify `codex plugin list` shows `runcard@codebyben` enabled, restart the session and open the repo root.
 
-> Use runcard to inspect the receipt fixture. Don't edit anything. Show the acceptance cases, evidence and next decision.
+## Boundaries
 
-The plugin packages the workflow; the deterministic runner stays in your runcard checkout.
-
-## Use it in your repo
-
-Choose a small change with an outcome that can be checked against a JSON file, such as a label or a plain configuration value. Copy the [example recipe](examples/receipt/recipe.json) into your repository as `runcard.recipe.json`, then replace the demo spec, editable paths and cases with your own. Keep the recipe under version control so proposed changes to it can be reviewed. Use non-sensitive inputs and keep the acceptance cases unchanged during a run.
-
-From your target repo's root, substitute the path to your runcard checkout:
-
-```sh
-python3 /path/to/runcard/runcard.py --recipe runcard.recipe.json --root . --attempt 1
-```
-
-Open your target repo in Codex and invoke `$runcard:review-a-patch`. Point it to the recipe and the runner above. runcard checks top-level JSON string fields only; use your repo's existing tests for program behavior and review the full diff for unrelated edits. The [recipe and evidence reference](docs/recipe.md) describes the supported fields and exit codes.
-
-## What it does not do
-
-No background jobs, hooks, MCP connections, arbitrary recipe commands, model credentials, automatic delegation, merges or deployments. Python only checks toy-style JSON fields. The attempt counter is caller-supplied; the runner does not track attempts between invocations. Paths limit which inputs this verifier inspects, not what an agent could edit. The reviewer must inspect the full diff and use the platform's permissions. Do not put secret or private data in a recipe or candidate.
-
-If the skill is missing, verify `codex plugin list` shows `runcard@codebyben` enabled, restart the session and open the repo root. If the runner stops on an invalid input, compare it with the [recipe contract](docs/recipe.md) and try the unchanged passing fixture before debugging your candidate.
+The CLI never launches an agent or harness. It runs only built-in checks for top-level JSON string fields. No hooks, external triggers, connector calls, arbitrary shell, merges or deployments. Scope is a contract, not a sandbox; use the harness's normal permissions, run your repo's existing tests separately under those permissions, and review the full diff. Don't put secrets or private data in a card or handoff. Retry counts are caller-supplied, not persisted. A passing check never authorizes a merge.
 
 ## Development
 
@@ -78,4 +74,4 @@ python3 -m unittest discover -s tests -v
 sh tests/install-smoke.sh
 ```
 
-See [what shipped and what didn't](docs/principles.md). References for documentation style: [Superpowers](https://github.com/obra/superpowers) puts workflows and onboarding up front; [gstack](https://github.com/garrytan/gstack) shows what review evidence looks like. runcard is independent of both.
+See [what shipped and what didn't](docs/principles.md).

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "runcard",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Put the spec, editable files, checks and retry budget in one repo card; get evidence for review, rework or stop.",
   "extensions": {
     "com.openai": {

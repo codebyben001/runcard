@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "id": "receipt-tax-label",
+  "spec": "Keep the receipt's tax label consistent with the checkout copy.",
+  "paths": ["receipt.json"],
+  "checks": {
+    "tax-label": {"kind": "json_field_equals", "path": "receipt.json", "field": "tax", "expected": "Tax"}
+  },
+  "stages": [
+    {"id": "frame", "kind": "plan", "objective": "Restate the behavior and list unknowns.", "evidence": ["scoped-handoff"]},
+    {"id": "change", "kind": "implement", "needs": ["frame"], "objective": "Change only the tax label if needed.", "evidence": ["candidate-diff"]},
+    {"id": "check", "kind": "verify", "needs": ["change"], "checks": ["tax-label"], "evidence": ["check-report"]},
+    {"id": "review", "kind": "review", "needs": ["check"], "objective": "Read the diff independently and decide what to recommend.", "evidence": ["review-note"]}
+  ]
+}

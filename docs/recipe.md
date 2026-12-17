@@ -1,4 +1,6 @@
-# Recipe and evidence
+# Legacy fixture recipe (v1)
+
+For the versioned workflow card added in 0.2, see [the v2 reference](workflow.md). Existing `--recipe` commands and v1 reports are unchanged.
 
 Start with [the receipt recipe](../examples/receipt/recipe.json). v1 deliberately supports one deterministic check, `json_field_equals`.
 

@@ -1,0 +1,123 @@
+import copy
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+STARTERS = ROOT / "cards"
+DEMO = ROOT / "examples/receipt"
+
+
+class WorkflowCLI(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.workspace = Path(temp.name)
+        self.card = self.workspace / "runcard.json"
+        self.card.write_bytes((STARTERS / "codex.json").read_bytes())
+        self.original = json.loads(self.card.read_bytes())
+        self.candidate = self.workspace / "receipt.json"
+        self.candidate.write_bytes((DEMO / "receipt.json").read_bytes())
+
+    def run_cli(self, *args):
+        return subprocess.run([sys.executable, str(ROOT / "runcard.py"), *args],
+                              cwd=self.workspace, capture_output=True, check=False, text=True, timeout=5)
+
+    def json_call(self, *args, exit_code=0):
+        run = self.run_cli(*args)
+        self.assertEqual(run.returncode, exit_code, run.stderr)
+        return json.loads(run.stdout)
+
+    def write(self, data):
+        self.card.write_text(json.dumps(data), encoding="utf-8")
+
+    def test_init_starters_never_clobber(self):
+        before = self.card.read_bytes()
+        self.assertEqual(self.run_cli("init", "--starter", "t3-review").returncode, 2)
+        self.assertEqual(self.card.read_bytes(), before)
+        new = self.workspace / "review.json"
+        self.json_call("init", "--starter", "t3-review", "--card", str(new))
+        self.assertEqual(new.read_bytes(), (STARTERS / "t3-review.json").read_bytes())
+        dangling = self.workspace / "dangling"
+        dangling.symlink_to(self.workspace / "missing")
+        self.assertEqual(self.run_cli("init", "--card", str(dangling)).returncode, 2)
+        self.assertFalse(dangling.exists())
+        self.assertTrue(dangling.is_symlink())
+
+    def test_plan_is_reproducible_without_candidate_files(self):
+        self.candidate.unlink()
+        self.assertEqual(self.json_call("validate")["status"], "valid")
+        plan = self.json_call("plan")
+        self.assertEqual(plan, self.json_call("plan"))
+        self.assertEqual(plan["card_sha256"], hashlib.sha256(self.card.read_bytes()).hexdigest())
+        self.assertEqual(plan["execution"], "manual")
+        self.assertEqual([s["id"] for s in plan["stages"]], ["frame", "change", "check", "review"])
+        self.assertTrue(all(s["harness"] == "codex" and s["max_attempts"] == 2 for s in plan["stages"]))
+
+    def test_configurable_order_default_and_override(self):
+        card = self.original
+        card["harnesses"] = {"other": {"kind": "manual", "provider": "Example review model", "label": "Independent review"}}
+        card["defaults"] = {"harness": "other", "max_attempts": 3}
+        card["stages"][2].update({"harness": "codex", "max_attempts": 1})
+        card["stages"].reverse()
+        self.write(card)
+        plan = self.json_call("plan")
+        self.assertEqual([(s["id"], s["harness"], s["max_attempts"]) for s in plan["stages"]],
+                         [("frame", "other", 3), ("change", "other", 3), ("check", "codex", 1), ("review", "other", 3)])
+
+    def test_t3_review_handoff_is_manual(self):
+        self.card.write_bytes((STARTERS / "t3-review.json").read_bytes())
+        packet = self.json_call("handoff", "--stage", "review", "--format", "json")
+        self.assertEqual(packet["destination"]["kind"], "t3-code")
+        self.assertEqual(packet["destination"]["provider"], "Codex")
+        self.assertEqual(packet["destination"]["mode"], "manual")
+        self.assertEqual(packet["upstream_evidence"], ["check-report"])
+        self.assertFalse(packet["evidence_attached"])
+        self.assertFalse(packet["merge_authorized"])
+        self.assertEqual(packet["stage"]["requested_access"], "read-only")
+        self.assertIn("manual handoff", self.run_cli("handoff", "--stage", "review").stdout)
+        self.assertEqual(self.run_cli("handoff", "--stage", "missing").returncode, 2)
+
+    def test_validation_rejects_unknowns_and_cycles(self):
+        invalid = [
+            lambda c: c.update({"version": True}),
+            lambda c: c.update({"command": "ignored"}),
+            lambda c: c.update({"paths": ["../receipt.json"]}),
+            lambda c: c.update({"defaults": {"harness": "unknown"}}),
+            lambda c: c["stages"][0].update({"kind": "release"}),
+            lambda c: c["stages"][0].update({"needs": ["review"]}),
+            lambda c: c["stages"][0].update({"needs": ["unknown"]}),
+            lambda c: c["stages"][2].update({"checks": ["unknown"]}),
+            lambda c: c["stages"][3].update({"evidence": ["candidate-diff"]}),
+            lambda c: c["checks"]["tax-label"].update({"kind": "shell"}),
+            lambda c: c["checks"]["tax-label"].update({"path": "unscoped.json"}),
+            lambda c: c.update({"harnesses": {"t3": {"kind": "t3-code", "provider": "Codex", "label": "Review", "token": "not-allowed"}}}),
+        ]
+        for n, change in enumerate(invalid):
+            with self.subTest(case=n):
+                card = copy.deepcopy(self.original)
+                change(card)
+                self.write(card)
+                self.assertEqual(self.run_cli("plan").returncode, 2)
+        self.card.write_text('{"version":2,"version":2}', encoding="utf-8")
+        self.assertEqual(self.run_cli("validate").returncode, 2)
+
+    def test_verify_uses_fixed_json_check_and_stops(self):
+        args = ("verify", "--stage", "check")
+        self.assertEqual(self.json_call(*args)["status"], "pass")
+        self.candidate.write_bytes((DEMO / "rejected.json").read_bytes())
+        fail = self.json_call(*args, exit_code=1)
+        self.assertEqual(fail["status"], "fail")
+        self.assertEqual(fail["cases"][0]["id"], "tax-label")
+        self.assertNotIn('"Fee"', json.dumps(fail))
+        stopped = self.json_call(*args, "--attempt", "2", exit_code=2)
+        self.assertEqual(stopped["decision"], {"next": "stop", "merge_authorized": False})
+        self.assertEqual(self.run_cli("verify", "--stage", "change").returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

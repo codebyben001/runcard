@@ -105,7 +105,9 @@ def inspect(recipe_path, root, attempt):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, epilog=(
+        "Workflow cards (v2): init, validate, plan, handoff, verify. "
+        "Run runcard.py COMMAND --help for workflow options."))
     parser.add_argument("--recipe", type=Path, required=True)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--attempt", type=int, default=1)
@@ -122,4 +124,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] in {"init", "validate", "plan", "handoff", "verify"}:
+        from runcard_workflow import main as workflow_main
+        sys.exit(workflow_main(sys.argv[1:]))
     sys.exit(main())
