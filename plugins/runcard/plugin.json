@@ -1,12 +1,12 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "reposteps",
-  "version": "0.1.1",
-  "description": "Give Codex a repeatable, repo-owned patch workflow with reviewable evidence.",
+  "name": "runcard",
+  "version": "0.1.2",
+  "description": "Put the spec, editable files, checks and retry budget in one repo card; get evidence for review, rework or stop.",
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "RepoSteps",
+        "displayName": "runcard",
         "shortDescription": "Take one patch from spec to evidence.",
         "developerName": "CodeByBen",
         "category": "Developer Tools"

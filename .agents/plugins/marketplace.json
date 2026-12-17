@@ -2,8 +2,8 @@
   "name": "codebyben",
   "interface": {"displayName": "CodeByBen"},
   "plugins": [{
-    "name": "reposteps",
-    "source": {"source": "local", "path": "./plugins/reposteps"},
+    "name": "runcard",
+    "source": {"source": "local", "path": "./plugins/runcard"},
     "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
     "category": "Developer Tools"
   }]
