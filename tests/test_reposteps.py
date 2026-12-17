@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "examples/receipt"
 
 
-class HowWeShipCLI(unittest.TestCase):
+class RepoStepsCLI(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -25,7 +25,7 @@ class HowWeShipCLI(unittest.TestCase):
         self.recipe_path.write_text(json.dumps(data), encoding="utf-8")
 
     def check(self, attempt):
-        run = subprocess.run([sys.executable, str(ROOT / "how_we_ship.py"), "--recipe", str(self.recipe_path),
+        run = subprocess.run([sys.executable, str(ROOT / "reposteps.py"), "--recipe", str(self.recipe_path),
                               "--root", str(self.root), "--attempt", str(attempt)],
                              capture_output=True, check=False, text=True, timeout=5)
         self.assertEqual(run.stderr, "")
