@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "id": "checkpoint-generation",
+  "spec": "Resume the rolling backfill only after the checkpoint generation includes the late write.",
+  "paths": ["checkpoint.json"],
+  "checks": {
+    "checkpoint-generation": {
+      "kind": "json_field_equals",
+      "path": "checkpoint.json",
+      "field": "generation",
+      "expected": "fresh"
+    }
+  },
+  "stages": [
+    {
+      "id": "frame",
+      "kind": "plan",
+      "objective": "Name the checkpoint invariant and the late write.",
+      "evidence": ["scoped-handoff"]
+    },
+    {
+      "id": "change",
+      "kind": "implement",
+      "needs": ["frame"],
+      "objective": "Update only the checkpoint record if the generation is stale.",
+      "evidence": ["candidate-diff"]
+    },
+    {
+      "id": "check",
+      "kind": "verify",
+      "needs": ["change"],
+      "checks": ["checkpoint-generation"],
+      "evidence": ["check-report"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "needs": ["check"],
+      "objective": "Read the checkpoint field independently and decide what to recommend.",
+      "evidence": ["review-note"]
+    }
+  ]
+}

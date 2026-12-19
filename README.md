@@ -7,7 +7,7 @@ Repo card → offline plan → manual stage handoff → local check → human re
                                                        ↘ rework or stop
 ```
 
-**Example:** The task is to label a receipt's tax line. The agent reports success, but the result says “Fee.” runcard names the failing case. At the final allowed attempt, it returns **stopped** instead of asking the agent to keep trying.
+**Example:** A rolling backfill reports success, but the checkpoint generation is still `stale`. runcard names the failing field. At the final allowed attempt, it returns **stopped** instead of asking the agent to keep trying.
 
 ## Try it without Codex
 
@@ -16,25 +16,27 @@ Requires Python 3.9+. After cloning, the example needs no dependencies, network,
 ```sh
 git clone https://github.com/codebyben001/runcard.git
 cd runcard
-python3 runcard.py plan --card cards/codex.json
-python3 runcard.py handoff --card cards/codex.json --stage review
-python3 runcard.py verify --card cards/codex.json --stage check --root examples/receipt
+python3 runcard.py plan --card cards/checkpoint.json
+python3 runcard.py handoff --card cards/checkpoint.json --stage review
+python3 runcard.py verify --card cards/checkpoint.json --stage check --root examples/checkpoint
 ```
 
 The plan lists the four stages and their harness choices. The handoff describes what a reviewer should receive, not what has already run. The verifier returns `pass → human_review` and hashes the card and checked file.
 
-Now run the check against the parked regression without editing the passing fixture:
+Now run the check against the parked stale checkpoint without editing the passing fixture:
 
 ```sh
 tmp=$(mktemp -d)
-cp examples/receipt/rejected.json "$tmp/receipt.json"
-python3 runcard.py verify --card cards/codex.json --stage check --root "$tmp" --attempt 1
-python3 runcard.py verify --card cards/codex.json --stage check --root "$tmp" --attempt 2
-rm "$tmp/receipt.json"
+cp examples/checkpoint/rejected.json "$tmp/checkpoint.json"
+python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$tmp" --attempt 1
+python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$tmp" --attempt 2
+rm "$tmp/checkpoint.json"
 rmdir "$tmp"
 ```
 
-Both reports name `tax-label`. The first exits **1** (`fail → rework`); the final attempt exits **2** (`stopped → stop`). Run these interactively or handle their expected nonzero status in scripts.
+Both reports name `checkpoint-generation`. The first exits **1** (`fail → rework`); the final attempt exits **2** (`stopped → stop`). Run these interactively or handle their expected nonzero status in scripts.
+
+The older receipt card at `cards/codex.json` still works.
 
 ## Start a card in your repo
 
