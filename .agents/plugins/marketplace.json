@@ -1,6 +1,6 @@
 {
-  "name": "codebyben",
-  "interface": {"displayName": "CodeByBen"},
+  "name": "codebyben-runcard",
+  "interface": {"displayName": "CodeByBen runcard"},
   "plugins": [{
     "name": "runcard",
     "source": {"source": "local", "path": "./plugins/runcard"},

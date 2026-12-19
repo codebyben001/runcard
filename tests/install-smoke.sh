@@ -5,7 +5,7 @@ isolated=$(mktemp -d)
 trap 'rm -rf "$isolated"' EXIT HUP INT TERM
 export CODEX_HOME="$isolated"
 codex plugin marketplace add "$repo" --json > "$isolated/marketplace.json"
-codex plugin add runcard@codebyben --json > "$isolated/install.json"
+codex plugin add runcard@codebyben-runcard --json > "$isolated/install.json"
 codex plugin list --json > "$isolated/list.json"
 python3 - "$isolated" <<'PY'
 import json
@@ -17,7 +17,7 @@ installed = Path(install["installedPath"])
 assert installed.resolve().is_relative_to(home.resolve())
 assert (installed / "skills/review-a-patch/SKILL.md").is_file()
 entries = json.loads((home / "list.json").read_text())["installed"]
-assert any(p["pluginId"] == "runcard@codebyben" and p["enabled"] for p in entries)
+assert any(p["pluginId"] == "runcard@codebyben-runcard" and p["enabled"] for p in entries)
 print("runcard installed and enabled in isolated Codex profile.")
 PY
 python3 - "$repo" <<'PY'
@@ -47,7 +47,7 @@ finally:
     process.terminate()
     process.wait(timeout=3)
 skills = [skill for row in response["result"]["data"] for skill in row["skills"]]
-assert any(s["name"] == "runcard:review-a-patch" and s["pluginId"] == "runcard@codebyben"
+assert any(s["name"] == "runcard:review-a-patch" and s["pluginId"] == "runcard@codebyben-runcard"
            and s["enabled"] for s in skills)
 print("Codex exposes the runcard:review-a-patch skill.")
 PY
