@@ -1,5 +1,9 @@
 # runcard
 
+## In the release path
+
+This tool has one job on the [release path](https://codebyben.dev/path): Stop when the checkpoint stays stale. Before it: CtxPack selects the backfill context. After it: Baton shows the task waiting on a person. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+
 Put your Codex workflow in a versioned repo card: the spec, editable files, stages, checks and retry budget. Preview the plan locally. Hand a stage to Codex or a separate review thread with its scope and evidence requirements intact.
 
 ```text
