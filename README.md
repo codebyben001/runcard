@@ -2,7 +2,9 @@
 
 ## In the release path
 
-This tool has one job on the [release path](https://codebyben.dev/path): Stop when the checkpoint stays stale. Before it: CtxPack selects the backfill context. After it: Baton shows the task waiting on a person. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+This tool has one job on the [release path](https://codebyben.dev/path): Stop when the checkpoint stays stale. Stage: triage. Before it: CtxPack, in research. After it: Baton, in the same triage stage, then Foundry in spec. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+
+The CLI checks one JSON field. It does not launch an agent.
 
 Put your Codex workflow in a versioned repo card: the spec, editable files, stages, checks and retry budget. Preview the plan locally. Hand a stage to Codex or a separate review thread with its scope and evidence requirements intact.
 
@@ -22,23 +24,39 @@ git clone https://github.com/codebyben001/runcard.git
 cd runcard
 python3 runcard.py plan --card cards/checkpoint.json
 python3 runcard.py handoff --card cards/checkpoint.json --stage review
-python3 runcard.py verify --card cards/checkpoint.json --stage check --root examples/checkpoint
 ```
 
-The plan lists the four stages and their harness choices. The handoff describes what a reviewer should receive, not what has already run. The verifier returns `pass → human_review` and hashes the card and checked file.
+The plan lists the four stages and their harness choices. The handoff describes what a reviewer should receive, not what has already run.
 
-Now run the check against the parked stale checkpoint without editing the passing fixture:
+Stop on the parked stale checkpoint at the last allowed attempt:
 
 ```sh
 tmp=$(mktemp -d)
 cp examples/checkpoint/rejected.json "$tmp/checkpoint.json"
-python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$tmp" --attempt 1
 python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$tmp" --attempt 2
 rm "$tmp/checkpoint.json"
 rmdir "$tmp"
 ```
 
-Both reports name `checkpoint-generation`. The first exits **1** (`fail → rework`); the final attempt exits **2** (`stopped → stop`). Run these interactively or handle their expected nonzero status in scripts.
+That report names `checkpoint-generation` and exits **2** (`stopped → stop`). Run it interactively or handle the expected nonzero status in scripts.
+
+The fresh fixture is the control:
+
+```sh
+python3 runcard.py verify --card cards/checkpoint.json --stage check --root examples/checkpoint
+```
+
+The verifier returns `pass → human_review` and hashes the card and checked file. A pass still goes to a person.
+
+Attempt 1 against the same parked fixture exits **1** (`fail → rework`):
+
+```sh
+tmp=$(mktemp -d)
+cp examples/checkpoint/rejected.json "$tmp/checkpoint.json"
+python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$tmp" --attempt 1
+rm "$tmp/checkpoint.json"
+rmdir "$tmp"
+```
 
 The older receipt card at `cards/codex.json` still works.
 
@@ -63,11 +81,11 @@ From the checkout root, with a Codex CLI version that supports local marketplace
 
 ```sh
 codex plugin marketplace add "$PWD"
-codex plugin add runcard@codebyben
+codex plugin add runcard@codebyben-runcard
 codex
 ```
 
-Invoke `$runcard:review-a-patch` and give it the card and runner. Try: “Read `cards/codex.json`, plan the workflow and check the receipt fixture without editing it. Show the evidence and next decision.” The plugin packages the workflow skill; the Python runner stays in your checkout. If the skill is missing, verify `codex plugin list` shows `runcard@codebyben` enabled, restart the session and open the repo root.
+Invoke `$runcard:review-a-patch` and give it the card and runner. Try: “Read `cards/codex.json`, plan the workflow and check the receipt fixture without editing it. Show the evidence and next decision.” The plugin packages the workflow skill; the Python runner stays in your checkout. If the skill is missing, verify `codex plugin list` shows `runcard@codebyben-runcard` enabled, restart the session and open the repo root.
 
 ## Boundaries
 
