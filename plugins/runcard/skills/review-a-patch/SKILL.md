@@ -4,7 +4,7 @@ description: Use when the user explicitly requests a runcard run for bounded mai
 disable-model-invocation: true
 ---
 
-Checkout: clone `https://github.com/codebyben001/runcard.git` and `cd runcard`. The release-path job is the triage check that stops when the checkpoint stays stale. The CLI checks one JSON field. It does not launch an agent.
+Clone `https://github.com/codebyben001/runcard.git` and `cd runcard`. On the release path, the triage check stops when the checkpoint stays stale. The CLI checks one JSON field. It does not launch an agent.
 
 Sample the stop first, from the checkout root:
 

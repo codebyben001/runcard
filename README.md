@@ -2,7 +2,7 @@
 
 ## In the release path
 
-This tool has one job on the [release path](https://codebyben.dev/path): Stop when the checkpoint stays stale. Stage: triage. Before it: CtxPack, in research. After it: Baton, in the same triage stage, then Foundry in spec. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+On the [release path](https://codebyben.dev/path), this tool has one job: stop when the checkpoint stays stale. The stage is triage. CtxPack comes before it, in research. Baton comes after it, in the same triage stage, then Foundry in spec. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
 
 The CLI checks one JSON field. It does not launch an agent.
 
@@ -68,7 +68,7 @@ Choose a bounded, repeatable job. From the target repo root, substitute the full
 python3 /path/to/runcard/runcard.py init
 ```
 
-This writes only `runcard.json`, and refuses to replace it. The starter uses the receipt example: replace its spec, path and expected outcome with yours. Then run `validate` and `plan` from the target root with the same runner. Keep the card in Git so you can review changes to scope and acceptance separately from the candidate. Start Codex-only. Add another review thread only if the handoff and evidence already work.
+This writes only `runcard.json`, and refuses to replace it. The starter uses the receipt example: replace its spec, path and expected outcome with yours. Then run `validate` and `plan` from the target root with the same runner. Keep the card in Git so you can review changes to scope and acceptance separately from the candidate. Start with Codex only. Add another review thread only if the handoff and evidence already work.
 
 - **[Concepts](docs/concepts.md):** what the stage, harness, evidence, gate and budget each control.
 - **[Card reference](docs/workflow.md):** fields, defaults, checks, and copyable custom harness example.
@@ -89,7 +89,7 @@ Invoke `$runcard:review-a-patch` and give it the card and runner. Try: “Read `
 
 ## Boundaries
 
-The CLI never launches an agent or harness. It runs only built-in checks for top-level JSON string fields. No hooks, external triggers, connector calls, arbitrary shell, merges or deployments. Scope is a contract, not a sandbox; use the harness's normal permissions, run your repo's existing tests separately under those permissions, and review the full diff. Don't put secrets or private data in a card or handoff. Retry counts are caller-supplied, not persisted. A passing check never authorizes a merge.
+The CLI never launches an agent or harness. It runs only built-in checks for top-level JSON string fields. It has no hooks, external triggers, connector calls, arbitrary shell, merges or deployments. Scope is a contract, not a sandbox. Use the harness's normal permissions, run your repo's existing tests separately under those permissions, and review the full diff. Don't put secrets or private data in a card or handoff. Retry counts are caller-supplied, not persisted. A passing check never authorizes a merge.
 
 ## Development
 
