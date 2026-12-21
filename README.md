@@ -28,25 +28,18 @@ python3 runcard.py handoff --card cards/checkpoint.json --stage review
 
 The plan lists the four stages and their harness choices. The handoff describes what a reviewer should receive, not what has already run.
 
-Stop on the parked stale checkpoint at the last allowed attempt:
+Stop on the parked stale checkpoint at the last allowed attempt, then run the fresh control. Capture the expected stop so the control still runs:
 
 ```sh
-tmp=$(mktemp -d)
-cp examples/checkpoint/rejected.json "$tmp/checkpoint.json"
-python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$tmp" --attempt 2
-rm "$tmp/checkpoint.json"
-rmdir "$tmp"
-```
-
-That report names `checkpoint-generation` and exits **2** (`stopped → stop`). Run it interactively or handle the expected nonzero status in scripts.
-
-The fresh fixture is the control:
-
-```sh
+STALE=$(mktemp -d)
+cp examples/checkpoint/rejected.json "$STALE/checkpoint.json"
+rc=0
+python3 runcard.py verify --card cards/checkpoint.json --stage check --root "$STALE" --attempt 2 || rc=$?
+test "$rc" -eq 2
 python3 runcard.py verify --card cards/checkpoint.json --stage check --root examples/checkpoint
 ```
 
-The verifier returns `pass → human_review` and hashes the card and checked file. A pass still goes to a person.
+The stale report names `checkpoint-generation` and exits **2** (`stopped → stop`). `merge_authorized` stays false. The fresh fixture returns `pass → human_review` and exits **0**. A pass still goes to a person.
 
 Attempt 1 against the same parked fixture exits **1** (`fail → rework`):
 
