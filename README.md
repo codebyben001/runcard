@@ -1,23 +1,25 @@
 # runcard
 
-## In the release path
+For a new task, use Verify on the [site install page](https://codebyben.dev/plugin). Ask: “What would keep this from shipping?” Pass the checkpoint, the typed expected value, the stage and the recorded attempt. A missing attempt is unknown. Do not assume retry counts are persisted.
 
-On the [release path](https://codebyben.dev/path), this tool has one job: stop when the checkpoint stays stale. The stage is triage. CtxPack comes before it, in research. Baton comes after it, in the same triage stage, then Foundry in spec. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+The active product is one skill from `codebyben001/codebyben.dev`. New installations use only the site marketplace. This repository stays the source for the historical checker. Public marketplace commands that name `codebyben001/codebyben.dev` still install the live remote. Until a separately approved release those commands deliver v1. Do not treat v2 as already live.
 
-The CLI checks one JSON field. It does not launch an agent.
+Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. The new skill never starts this repository, uploads the person's work here or requires this checkout.
 
-Put your Codex workflow in a versioned repo card: the spec, editable files, stages, checks and retry budget. Preview the plan locally. Hand a stage to Codex or a separate review thread with its scope and evidence requirements intact.
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production. Passing checks grant no release authority.
 
-```text
-Repo card → offline plan → manual stage handoff → local check → human review
-                                                       ↘ rework or stop
-```
+Keep these pages reachable:
 
-**Example:** A rolling backfill reports success, but the checkpoint generation is still `stale`. runcard names the failing field. At the final allowed attempt, it returns **stopped** instead of asking the agent to keep trying.
+- https://codebyben.dev/plugin
+- https://codebyben.dev/runcard
+- https://codebyben.dev/docs/runcard
+- https://codebyben.dev/agents/runcard
 
-## Try it without Codex
+## Reproduce the example
 
-Requires Python 3.9+. After cloning, the example needs no dependencies, network, model or credentials.
+The CLI checks one JSON field. It does not launch an agent. Requires Python 3.9+. After cloning, the example needs no dependencies, network, model or credentials.
+
+Source: https://github.com/codebyben001/runcard.git
 
 ```sh
 git clone https://github.com/codebyben001/runcard.git
@@ -53,7 +55,30 @@ rmdir "$tmp"
 
 The older receipt card at `cards/codex.json` still works.
 
-## Start a card in your repo
+## Existing integrations
+
+The preserved plugin id is `runcard@codebyben-runcard`. Keep `disable-model-invocation: true`. Invoke `$runcard:review-a-patch` only on an explicit request. If CodeByBen Verify is already in the host, pass the checkpoint, typed expected value, stage and recorded attempt there. Do not start a second agent, marketplace or process. If the person only has this legacy skill, report the observed field and missing evidence inline and stop.
+
+From an existing checkout, with a Codex CLI version that supports local marketplaces:
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add runcard@codebyben-runcard
+codex
+```
+
+The plugin packages the legacy skill. The Python runner stays in the checkout. If the skill is missing, verify `codex plugin list` shows `runcard@codebyben-runcard` enabled, restart the session and open the repo root.
+
+On the [release path](https://codebyben.dev/path), this tool has one job: stop when the checkpoint stays stale. The stage is triage. CtxPack comes before it, in research. Baton comes after it, in the same triage stage, then Foundry in spec. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+
+Put a Codex workflow in a versioned repo card: the spec, editable files, stages, checks and retry budget. Preview the plan locally. Hand a stage to Codex or a separate review thread with its scope and evidence requirements intact.
+
+```text
+Repo card → offline plan → manual stage handoff → local check → human review
+                                                       ↘ rework or stop
+```
+
+**Example:** A rolling backfill reports success, but the checkpoint generation is still `stale`. runcard names the failing field. At the final allowed attempt, it returns **stopped** instead of asking the agent to keep trying.
 
 Choose a bounded, repeatable job. From the target repo root, substitute the full path to your runcard checkout:
 
@@ -67,18 +92,6 @@ This writes only `runcard.json`, and refuses to replace it. The starter uses the
 - **[Card reference](docs/workflow.md):** fields, defaults, checks, and copyable custom harness example.
 - **[Manual T3 Code review](docs/workflow.md#manual-t3-code-review):** export a handoff, pick the computer and provider yourself, and preserve the same review requirements.
 - **[Legacy fixture recipe](docs/recipe.md):** existing v1 `--recipe` runs still work.
-
-## Install the Codex plugin
-
-From the checkout root, with a Codex CLI version that supports local marketplaces:
-
-```sh
-codex plugin marketplace add "$PWD"
-codex plugin add runcard@codebyben-runcard
-codex
-```
-
-Invoke `$runcard:review-a-patch` and give it the card and runner. Try: “Read `cards/codex.json`, plan the workflow and check the receipt fixture without editing it. Show the evidence and next decision.” The plugin packages the workflow skill; the Python runner stays in your checkout. If the skill is missing, verify `codex plugin list` shows `runcard@codebyben-runcard` enabled, restart the session and open the repo root.
 
 ## Boundaries
 
