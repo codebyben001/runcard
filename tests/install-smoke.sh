@@ -15,7 +15,20 @@ home = Path(sys.argv[1])
 install = json.loads((home / "install.json").read_text())
 installed = Path(install["installedPath"])
 assert installed.resolve().is_relative_to(home.resolve())
-assert (installed / "skills/review-a-patch/SKILL.md").is_file()
+skill = installed / "skills/review-a-patch/SKILL.md"
+assert skill.is_file()
+text = skill.read_text(encoding="utf-8")
+assert "disable-model-invocation: true" in text
+prompt, marker, _reference = text.partition("## Reference")
+assert marker == "## Reference"
+assert "python3 runcard.py" not in prompt
+assert "git clone" not in prompt
+assert "marketplace add" not in prompt
+plugin = json.loads((installed / "plugin.json").read_text())
+assert plugin["name"] == "runcard"
+assert "bootstrap" not in json.dumps(plugin).lower()
+assert not (installed / "hooks.json").exists()
+assert not any(path.suffix in {".sh", ".py", ".mjs"} for path in installed.rglob("*") if path.is_file())
 entries = json.loads((home / "list.json").read_text())["installed"]
 assert any(p["pluginId"] == "runcard@codebyben-runcard" and p["enabled"] for p in entries)
 print("runcard installed and enabled in isolated Codex profile.")

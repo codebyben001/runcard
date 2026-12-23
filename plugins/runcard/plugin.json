@@ -2,12 +2,12 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "runcard",
   "version": "0.2.0",
-  "description": "Put the spec, editable files, checks and retry budget in one repo card; get evidence for review, rework or stop.",
+  "description": "Legacy runcard skill for explicit invocation. New tasks use CodeByBen Verify from the site install page. This plugin does not clone a checkout or run a checker.",
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "runcard",
-        "shortDescription": "Take one patch from spec to evidence.",
+        "shortDescription": "Legacy handoff to CodeByBen Verify.",
         "developerName": "CodeByBen",
         "category": "Developer Tools"
       }
