@@ -2,7 +2,7 @@
 
 For a new task, use Verify on the [site install page](https://codebyben.dev/plugin). Ask: “What would keep this from shipping?” Pass the checkpoint, the typed expected value, the stage and the recorded attempt. A missing attempt is unknown. Do not assume retry counts are persisted.
 
-The active product is one skill from `codebyben001/codebyben.dev`. New installations use only the site marketplace. This repository stays the source for the historical checker. Public marketplace commands that name `codebyben001/codebyben.dev` still install the live remote. Until a separately approved release those commands deliver v1. Do not treat v2 as already live.
+The active product is one skill from `codebyben001/codebyben.dev`. New installations use only the site marketplace. This repository stays the source for the historical checker. Public marketplace commands that name `codebyben001/codebyben.dev` still install the live remote. New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
 
 Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. The new skill never starts this repository, uploads the person's work here or requires this checkout.
 
