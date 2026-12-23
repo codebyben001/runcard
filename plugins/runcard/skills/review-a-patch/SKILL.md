@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 This is the legacy `runcard@codebyben-runcard` skill. Invoke it only on an explicit request. Keep `disable-model-invocation: true`.
 
-The active product is one skill from `codebyben001/codebyben.dev`. For a new task, open Verify on the verified site install page: https://codebyben.dev/plugin. Public marketplace commands that name that remote still install the live site. Until a separately approved release those commands deliver v1. Do not treat v2 as already live.
+The active product is one skill from `codebyben001/codebyben.dev`. For a new task, open Verify on the verified site install page: https://codebyben.dev/plugin. Public marketplace commands that name that remote still install the live site. New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
 
 New installations use only the site marketplace. Do not add this marketplace, clone this repository, or run Python verification for a new task. This skill never starts this repository, uploads the person's work here, or requires this checkout.
 
