@@ -106,6 +106,32 @@ class WorkflowCLI(unittest.TestCase):
         self.card.write_text('{"version":2,"version":2}', encoding="utf-8")
         self.assertEqual(self.run_cli("validate").returncode, 2)
 
+    def test_declared_check_paths_match_runtime_json_path_rules(self):
+        for name, valid in (("d/.json", False), (".json", False),
+                            ("d/receipt.json", True), ("d/.hidden.json", True),
+                            ("d/..json", True)):
+            with self.subTest(path=name):
+                card = copy.deepcopy(self.original)
+                card["paths"] = [name]
+                card["checks"]["tax-label"]["path"] = name
+                self.write(card)
+                path = self.workspace / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes((DEMO / "receipt.json").read_bytes())
+                commands = (("validate",), ("plan",),
+                            ("handoff", "--stage", "check", "--format", "json"))
+                results = [self.run_cli(*args) for args in (*commands, ("verify", "--stage", "check"))]
+                self.assertEqual([result.returncode for result in results], [0 if valid else 2] * 4)
+                if valid:
+                    report = json.loads(results[-1].stdout)
+                    self.assertEqual(report["status"], "pass")
+                    self.assertFalse(report["decision"]["merge_authorized"])
+                    path.unlink()
+                    self.assertEqual(self.json_call("validate")["status"], "valid")
+                    self.assertEqual(self.run_cli("verify", "--stage", "check").returncode, 2)
+                else:
+                    self.assertTrue(all(not result.stdout for result in results))
+
     def test_verify_uses_fixed_json_check_and_stops(self):
         args = ("verify", "--stage", "check")
         self.assertEqual(self.json_call(*args)["status"], "pass")

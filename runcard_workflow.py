@@ -84,7 +84,7 @@ def compile_card(card, digest):
         keys(check, ("kind", "path", "field", "expected"), where="check")
         require(check["kind"] == "json_field_equals", "unsupported check kind")
         file = path_string(check["path"])
-        require(file.endswith(".json") and file in paths, "check must read a scoped JSON path")
+        require(PurePosixPath(file).suffix == ".json" and file in paths, "check must read a scoped JSON path")
         require(identifier(check["field"]) and isinstance(check["expected"], str) and len(check["expected"]) <= 256,
                 "invalid field or expected string")
 
