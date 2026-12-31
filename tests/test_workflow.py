@@ -132,6 +132,26 @@ class WorkflowCLI(unittest.TestCase):
                 else:
                     self.assertTrue(all(not result.stdout for result in results))
 
+    def test_interrupted_checkpoint_identifies_invalid_evidence(self):
+        self.card.write_bytes((STARTERS / "checkpoint.json").read_bytes())
+        checkpoint = self.workspace / "checkpoint.json"
+        args = ("verify", "--stage", "check", "--attempt", "2")
+        for content in (None, b'{"generation":'):
+            with self.subTest(content=content):
+                if content is not None:
+                    checkpoint.write_bytes(content)
+                run = self.run_cli(*args)
+                self.assertEqual(run.returncode, 2)
+                self.assertEqual(run.stdout, "")
+                self.assertIn("stage 'check'", run.stderr)
+                self.assertIn("check 'checkpoint-generation'", run.stderr)
+                self.assertIn("'checkpoint.json'", run.stderr)
+                self.assertNotIn(str(self.workspace), run.stderr)
+        # A recovered checkpoint still requires an independent human review.
+        checkpoint.write_text('{"generation":"fresh"}', encoding="utf-8")
+        report = self.json_call(*args)
+        self.assertEqual(report["decision"], {"next": "human_review", "merge_authorized": False})
+
     def test_verify_uses_fixed_json_check_and_stops(self):
         args = ("verify", "--stage", "check")
         self.assertEqual(self.json_call(*args)["status"], "pass")

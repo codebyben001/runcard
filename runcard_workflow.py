@@ -165,7 +165,15 @@ def verify(plan, stage, root, attempt):
         case = plan["checks"][name]
         path = case["path"]
         if path not in observed:
-            observed[path] = read_json(candidate_path(root, path))
+            context = f"stage '{stage['id']}', check '{name}', input '{path}'"
+            try:
+                observed[path] = read_json(candidate_path(root, path))
+            except (OSError, UnicodeError, RecursionError) as error:
+                # Do not expose physical paths or source bytes from low-level errors.
+                raise ValueError(f"{context}: could not read bounded JSON input") from error
+            except ValueError as error:
+                # read_json and candidate_path report parser-controlled messages.
+                raise ValueError(f"{context}: {error}") from error
         value = observed[path][0].get(case["field"])
         match = isinstance(value, str) and value == case["expected"]
         results.append({"id": name, "status": "pass" if match else "fail", "path": path, "field": case["field"],
