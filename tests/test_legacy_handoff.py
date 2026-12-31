@@ -66,6 +66,21 @@ class LegacyHandoff(unittest.TestCase):
         self.assertIn("codex plugin marketplace add", rest)
         self.assertNotIn("codex plugin marketplace add", lead)
 
+    def test_docs_distinguish_install_choice_and_evidence_handoff(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        lead, _, _ = readme.partition("## Reproduce the example")
+        self.assertIn("Choose one supported method", lead)
+        self.assertIn("portable", lead)
+        self.assertIn("opt-in Skills CLI", lead)
+        for text in (lead, skill_parts()[1]):
+            self.assertIn("same revision", text)
+            self.assertIn("not readiness", text)
+            self.assertIn("revision and the evidence locator", text)
+        self.assertIn("preserve the original trace", lead)
+        self.assertIn("separately record", lead)
+        for path in (ROOT / "README.md", ROOT / "AGENTS.md", SKILL):
+            self.assertNotIn("only the site marketplace", path.read_text(encoding="utf-8"))
+
 
 class CheckpointReference(unittest.TestCase):
     def verify(self, root, attempt=None):

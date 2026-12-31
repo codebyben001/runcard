@@ -1,8 +1,10 @@
 # runcard
 
-For a new task, use Verify on the [site install page](https://codebyben.dev/plugin). Ask: “What would keep this from shipping?” Pass the checkpoint, the typed expected value, the stage and the recorded attempt. A missing attempt is unknown. Do not assume retry counts are persisted.
+For a new task, use Verify on the [site install page](https://codebyben.dev/plugin). Ask: “What would keep this from shipping?” Pass the observed checkpoint field, the typed expected value, the stage, the recorded attempt, the revision and the evidence locator. A missing attempt is unknown. Do not assume retry counts are persisted. A checkpoint pass permits human review only, not readiness or release: Verify requires linked review, correctness and proof on the same revision.
 
-The active product is one skill from `codebyben001/codebyben.dev`. New installations use only the site marketplace. This repository stays the source for the historical checker. Marketplace and portable installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
+The active product is one skill from `codebyben001/codebyben.dev`. Choose one supported method on the install page: marketplace or portable CodeByBen 2.0.0, or the opt-in Skills CLI version listed there. Start a fresh session and check that one CodeByBen skill is enabled. Save local edits before disabling an older copy. This repository stays the source for the historical checker.
+
+For a trace scope question, use Inspect instead. Supply the allowed actions, expected effect and observed event IDs and returns. If an action diverged, preserve the original trace and separately record any later authorized trace; missing evidence stays unknown.
 
 Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout. The new skill never starts this repository, uploads the person's work here or requires this checkout.
 
