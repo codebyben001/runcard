@@ -44,9 +44,44 @@ class WorkflowCLI(unittest.TestCase):
         self.assertEqual(new.read_bytes(), (STARTERS / "t3-review.json").read_bytes())
         dangling = self.workspace / "dangling"
         dangling.symlink_to(self.workspace / "missing")
-        self.assertEqual(self.run_cli("init", "--card", str(dangling)).returncode, 2)
+        rejected = self.run_cli("init", "--card", str(dangling))
+        self.assertEqual(rejected.returncode, 2)
+        self.assertIn("destination exists", rejected.stderr)
+        self.assertNotIn("new starter may be incomplete", rejected.stderr)
         self.assertFalse(dangling.exists())
         self.assertTrue(dangling.is_symlink())
+        missing = self.workspace / "missing-parent" / "new.json"
+        rejected = self.run_cli("init", "--card", str(missing))
+        self.assertEqual(rejected.returncode, 2)
+        self.assertNotIn("new starter may be incomplete", rejected.stderr)
+        self.assertFalse(missing.exists())
+
+    @unittest.skipIf(sys.platform == "win32", "requires a file-size resource limit")
+    def test_failed_starter_write_identifies_incomplete_new_card(self):
+        import resource
+
+        def limit_file_size():
+            resource.setrlimit(resource.RLIMIT_FSIZE, (1024, 1024))
+
+        new = self.workspace / "review.json"
+        args = ("init", "--starter", "t3-review", "--card", str(new))
+        run = subprocess.run([sys.executable, "-B", str(ROOT / "runcard.py"), *args],
+                             cwd=self.workspace, capture_output=True, check=False,
+                             text=True, timeout=5, preexec_fn=limit_file_size)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertEqual(run.stdout, "")
+        self.assertIn("new starter may be incomplete", run.stderr)
+        self.assertIn("--card", run.stderr)
+        before = new.read_bytes()
+        self.assertEqual(len(before), 1024)
+        self.assertEqual(self.run_cli("validate", "--card", str(new)).returncode, 2)
+        self.assertEqual(self.run_cli(*args).returncode, 2)
+        self.assertEqual(new.read_bytes(), before)
+        recovered = self.workspace / "recovered.json"
+        self.json_call("init", "--starter", "t3-review", "--card", str(recovered))
+        self.assertEqual(recovered.read_bytes(), (STARTERS / "t3-review.json").read_bytes())
+        self.assertEqual(self.json_call("validate", "--card", str(recovered))["status"], "valid")
+        self.assertEqual(new.read_bytes(), before)
 
     def test_plan_is_reproducible_without_candidate_files(self):
         self.candidate.unlink()
@@ -131,6 +166,46 @@ class WorkflowCLI(unittest.TestCase):
                     self.assertEqual(self.run_cli("verify", "--stage", "check").returncode, 2)
                 else:
                     self.assertTrue(all(not result.stdout for result in results))
+
+    def test_git_internal_path_aliases_are_rejected_before_handoff_or_verify(self):
+        # Case-insensitive filesystems resolve mixed-case aliases to .git.
+        # Reject the reserved component portably, even on a case-sensitive host.
+        git_components = [".git", ".giT", ".gIt", ".gIT", ".Git", ".GiT", ".GIt", ".GIT"]
+        for component in git_components:
+            with self.subTest(component=component):
+                name = "fictional/" + component + "/receipt.json"
+                card = copy.deepcopy(self.original)
+                card["paths"] = [name]
+                card["checks"]["tax-label"]["path"] = name
+                card["stages"][2]["paths"] = [name]
+                self.write(card)
+                evidence = self.workspace / name
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                evidence.write_bytes((DEMO / "receipt.json").read_bytes())
+                for args in (("validate",), ("plan",),
+                             ("handoff", "--stage", "check", "--format", "json"),
+                             ("verify", "--stage", "check")):
+                    run = self.run_cli(*args)
+                    self.assertEqual(run.returncode, 2, (component, args, run.stdout))
+                    self.assertEqual(run.stdout, "")
+                    self.assertIn("git internals are not workflow paths", run.stderr)
+                    self.assertNotIn(str(self.workspace), run.stderr)
+                self.assertEqual(evidence.read_bytes(), (DEMO / "receipt.json").read_bytes())
+
+    def test_git_lookalike_path_components_remain_valid(self):
+        for component in (".github", ".git-cache", "Git", "GIT-data"):
+            with self.subTest(component=component):
+                name = "fictional/" + component + "/receipt.json"
+                card = copy.deepcopy(self.original)
+                card["paths"] = [name]
+                card["checks"]["tax-label"]["path"] = name
+                self.write(card)
+                evidence = self.workspace / name
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                evidence.write_bytes((DEMO / "receipt.json").read_bytes())
+                self.assertEqual(self.json_call("validate")["status"], "valid")
+                self.assertEqual(self.json_call("verify", "--stage", "check")["decision"],
+                                 {"next": "human_review", "merge_authorized": False})
 
     def test_interrupted_checkpoint_identifies_invalid_evidence(self):
         self.card.write_bytes((STARTERS / "checkpoint.json").read_bytes())
