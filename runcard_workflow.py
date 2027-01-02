@@ -47,7 +47,9 @@ def path_string(value):
     path = PurePosixPath(value)
     require(str(path) == value and ".." not in path.parts and not path.is_absolute(),
             "expected normalized repository-relative path")
-    require(".git" not in path.parts, "git internals are not workflow paths")
+    # Reserve Git internals on case-insensitive filesystems as well.
+    require(all(part.casefold() != ".git" for part in path.parts),
+            "git internals are not workflow paths")
     return value
 
 
@@ -213,8 +215,12 @@ def main(argv):
         if args.action == "init":
             content = (TEMPLATES / (args.starter + ".json")).read_bytes()
             # Exclusive create also refuses a symlink, including a dangling one.
-            with args.card.open("xb") as file:
-                file.write(content)
+            file = args.card.open("xb")
+            try:
+                with file:
+                    file.write(content)
+            except OSError as error:
+                raise ValueError("new starter may be incomplete; inspect it or retry with a different --card path") from error
             emit({"status": "created", "starter": args.starter, "card": str(args.card)})
             return 0
         data, digest = read_json(args.card)
